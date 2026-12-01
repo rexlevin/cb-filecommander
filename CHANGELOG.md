@@ -6,6 +6,24 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/)。
 
+## [0.2.0] - 2026-12-01
+
+### feat | 新功能 / Features
+
+文件列表按目录记住滚动位置，进入或返回目录时恢复上次的视图位置
+返回上级（Backspace / 返回按钮）后定位到刚离开的子目录所在屏，不再跳回列表顶部
+
+Remember the scroll position per directory and restore the previous view when entering or leaving it
+Returning to the parent directory (Backspace / Up) now shows the screen where the child directory you just left is located, instead of jumping back to the top
+
+### fix | 问题修复 / Bug Fixes
+
+修复快速搜索框出现后，定位到的目录被列表底部裁掉看不见的问题（新增的搜索栏会压缩列表高度）
+聚焦滚动改为在列表渲染完成后执行，避免目录切换瞬间因列表高度不足而把滚动位置截断为顶部
+
+Fix the located entry being clipped by the bottom of the list when the quick search bar appears, since the new bar reduces the list height
+Run focus scrolling after the list is rendered, so the scroll position is no longer truncated to the top when switching directories
+
 ## [0.1.9] - 2026-11-27
 
 ### fix | 问题修复 / Bug Fixes
