@@ -482,27 +482,89 @@ function goUp() {
 }
 
 // ---------------------------------------------------------------------------
-// 虚拟滚动与聚焦滚动
+// 虚拟滚动、滚动位置记忆与聚焦滚动
 // ---------------------------------------------------------------------------
 function measure() {
     if (bodyRef.value) viewport.value = bodyRef.value.clientHeight;
 }
 
-watch(() => st.value.dir, () => {
-    scrollTop.value = 0;
-    if (bodyRef.value) bodyRef.value.scrollTop = 0;
-});
+/** 滚动位置记忆：key = 标签 ID + 目录，进入/返回目录时恢复上次视图 */
+const scrollMemory = new Map();
+/** 待恢复的滚动位置，等目录列表渲染完成后再应用 */
+let pendingRestore = null;
 
-watch(() => st.value.focusedPath, (path) => {
-    if (!path || !bodyRef.value) return;
+function scrollKey(id, dir) {
+    return `${id}\u0000${dir}`;
+}
+
+/**
+ * 目录内容渲染完成后应用待恢复的滚动位置。
+ * 必须在 nextTick 中调用：目录切换瞬间列表还是 loading 空白，
+ * 此时容器的 scrollHeight 不足，直接设置 scrollTop 会被浏览器截断为 0。
+ */
+function applyPendingRestore() {
+    const pending = pendingRestore;
+    if (!pending) return;
+    const el = bodyRef.value;
+    if (!el) return;
+    // 期间又切换了标签或目录，丢弃这次恢复
+    if (pending.tabId !== tabId.value || pending.dir !== st.value.dir) {
+        pendingRestore = null;
+        return;
+    }
+    if (st.value.error) {
+        pendingRestore = null;
+        return;
+    }
+    if (!st.value.loaded) return;
+    pendingRestore = null;
+    const maxTop = Math.max(0, el.scrollHeight - el.clientHeight);
+    el.scrollTop = Math.min(pending.top, maxTop);
+    scrollTop.value = el.scrollTop;
+    scrollFocusIntoView();
+}
+
+/** 焦点项不可见时最小幅度滚动使其可见 */
+function scrollFocusIntoView() {
+    const el = bodyRef.value;
+    const path = st.value.focusedPath;
+    if (!el || !path) return;
     const index = sorted.value.findIndex((entry) => entry.path === path);
     if (index < 0) return;
     const top = index * rowHeight.value;
     const bottom = top + rowHeight.value;
-    const viewTop = bodyRef.value.scrollTop;
-    const viewBottom = viewTop + bodyRef.value.clientHeight;
-    if (top < viewTop) bodyRef.value.scrollTop = top;
-    else if (bottom > viewBottom) bodyRef.value.scrollTop = bottom - bodyRef.value.clientHeight;
+    const viewTop = el.scrollTop;
+    const viewBottom = viewTop + el.clientHeight;
+    if (top < viewTop) el.scrollTop = top;
+    else if (bottom > viewBottom) el.scrollTop = bottom - el.clientHeight;
+    scrollTop.value = el.scrollTop;
+}
+
+// 标签或目录变化：先记住离开时的滚动位置，再在列表加载完成后恢复目标目录的位置
+watch(() => [tabId.value, st.value.dir], ([id, dir], [prevId, prevDir]) => {
+    if (prevId && prevDir && (prevId !== id || prevDir !== dir)) {
+        scrollMemory.set(scrollKey(prevId, prevDir), scrollTop.value);
+    }
+    pendingRestore = {
+        tabId: id,
+        dir,
+        top: dir ? (scrollMemory.get(scrollKey(id, dir)) || 0) : 0
+    };
+    scrollTop.value = 0;
+    if (bodyRef.value) bodyRef.value.scrollTop = 0;
+    nextTick(applyPendingRestore);
+});
+
+watch(() => st.value.loaded, (loaded) => {
+    if (loaded) nextTick(applyPendingRestore);
+});
+
+watch(() => st.value.focusedPath, (path) => {
+    if (!path) return;
+    // 目录切换期间由滚动位置恢复统一处理，避免先滚到焦点项再跳回记忆位置
+    nextTick(() => {
+        if (!pendingRestore) scrollFocusIntoView();
+    });
 });
 
 // ---------------------------------------------------------------------------
