@@ -484,8 +484,17 @@ function goUp() {
 // ---------------------------------------------------------------------------
 // 虚拟滚动、滚动位置记忆与聚焦滚动
 // ---------------------------------------------------------------------------
+/**
+ * 列表可视高度变化（快速搜索栏出现/消失、窗口缩放、分栏比例调整）后，
+ * 先把虚滚动窗口同步到新高度，再确保焦点行没有被裁掉——
+ * 快速搜索栏出现时列表底部会让出 30px，焦点行正好贴着底边就看不见了。
+ */
 function measure() {
-    if (bodyRef.value) viewport.value = bodyRef.value.clientHeight;
+    if (!bodyRef.value) return;
+    const height = bodyRef.value.clientHeight;
+    if (height === viewport.value) return;
+    viewport.value = height;
+    nextTick(scrollFocusIntoView);
 }
 
 /** 滚动位置记忆：key = 标签 ID + 目录，进入/返回目录时恢复上次视图 */
