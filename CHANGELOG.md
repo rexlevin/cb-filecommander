@@ -6,6 +6,18 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/)。
 
+## [0.2.1] - 2026-12-02
+
+### feat | 新功能 / Features
+
+设置改为独立窗口，可通过 Ctrl+, 或菜单「工具 → 设置」打开，不再以主窗口内的遮罩弹层呈现；「关于」也在同一窗口的对应分区展示
+设置窗口与主窗口实时同步主题、语言、字体等变更，可用 Esc 或系统标题栏关闭
+所有弹层支持按住标题栏拖动，拖动范围限制在主窗口内，窗口缩小后自动把弹层收回可视区域
+
+Settings now opens in a dedicated window (Ctrl+, or Tools → Settings) instead of an in-window overlay; About is shown in the same window
+The settings window stays in sync with the main window for theme, language, fonts and other changes, and can be closed with Esc or the native title bar
+All dialogs can be dragged by their title bar, constrained within the main window and re-clamped into view when the window is resized
+
 ## [0.2.0] - 2026-12-01
 
 ### feat | 新功能 / Features
