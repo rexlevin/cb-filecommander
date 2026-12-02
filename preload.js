@@ -4,6 +4,7 @@
  * 暴露 window.filecommander：
  *   - bootstrap() 同步获取 { settings, session, platform, home, version, locale, dark }
  *   - settingsGetAll() / settingsSet(key, value)
+ *   - closeSettings() / onSettingsShowSection(cb) — 设置独立窗口
  *   - sessionGet() / sessionSet(session)
  *   - themeSet(theme) / localeSet(locale)
  *   - listDir() / listCancel() / pathExpand() / placesList()
@@ -34,6 +35,9 @@ contextBridge.exposeInMainWorld('filecommander', {
 
     settingsGetAll: () => ipcRenderer.invoke('filecommander.settings.getAll'),
     settingsSet: (key, value) => ipcRenderer.invoke('filecommander.settings.set', { key, value }),
+
+    closeSettings: () => ipcRenderer.invoke('filecommander.settings.close'),
+    onSettingsShowSection: (cb) => subscribe('filecommander.settings.showSection', cb),
 
     sessionGet: () => ipcRenderer.invoke('filecommander.session.get'),
     sessionSet: (session) => ipcRenderer.invoke('filecommander.session.set', session),

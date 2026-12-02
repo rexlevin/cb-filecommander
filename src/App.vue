@@ -1,6 +1,5 @@
 <template>
     <DualPane />
-    <SettingsDialog v-if="ui.settingsOpen" />
     <HelpDialog v-if="ui.helpOpen" />
     <NameDialog v-if="ui.namePrompt" />
     <PropertiesDialog v-if="ui.properties" />
@@ -21,7 +20,6 @@
 import { onBeforeUnmount, onMounted, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import DualPane from '@/components/DualPane.vue';
-import SettingsDialog from '@/components/SettingsDialog.vue';
 import HelpDialog from '@/components/HelpDialog.vue';
 import NameDialog from '@/components/NameDialog.vue';
 import PropertiesDialog from '@/components/PropertiesDialog.vue';
@@ -381,7 +379,7 @@ async function pasteSelection() {
 }
 
 function modalOpen() {
-    return !!(ui.settingsOpen || ui.helpOpen || ui.namePrompt || ui.properties
+    return !!(ui.helpOpen || ui.namePrompt || ui.properties
         || ui.confirm || ui.whatsNew || ui.openWithPrompt || transfers.conflict);
 }
 
@@ -516,12 +514,6 @@ function handleMenuAction(payload) {
             break;
         case 'go.pathBar':
             panes.focusPath(pane);
-            break;
-        case 'app.settings':
-            ui.openSettings('appearance');
-            break;
-        case 'app.about':
-            ui.openSettings('about');
             break;
         case 'help.shortcuts':
             ui.openHelp();

@@ -1,21 +1,21 @@
 <template>
-    <AppModal :title="t('settings.title')" :close-label="t('settings.close')" wide @close="ui.closeSettings()">
+    <div class="settings-window">
         <div class="settings">
             <nav class="settings-nav">
                 <button
-                    v-for="section in sections"
-                    :key="section.key"
+                    v-for="item in sections"
+                    :key="item.key"
                     class="nav-item"
-                    :class="{ active: ui.settingsSection === section.key }"
-                    @click="ui.settingsSection = section.key"
+                    :class="{ active: section === item.key }"
+                    @click="section = item.key"
                 >
-                    {{ t(section.label) }}
+                    {{ t(item.label) }}
                 </button>
             </nav>
 
             <div class="settings-content">
                 <!-- 外观 -->
-                <section v-if="ui.settingsSection === 'appearance'" class="pane">
+                <section v-if="section === 'appearance'" class="pane">
                     <div class="field">
                         <span class="field-label">{{ t('settings.theme') }}</span>
                         <div class="segmented">
@@ -88,7 +88,7 @@
                 </section>
 
                 <!-- 字体 -->
-                <section v-else-if="ui.settingsSection === 'fonts'" class="pane">
+                <section v-else-if="section === 'fonts'" class="pane">
                     <div v-for="group in fontGroups" :key="group.area" class="font-group">
                         <h3 class="font-title">{{ t(group.label) }}</h3>
                         <div class="field">
@@ -137,7 +137,7 @@
                 </section>
 
                 <!-- 行为 -->
-                <section v-else-if="ui.settingsSection === 'behavior'" class="pane">
+                <section v-else-if="section === 'behavior'" class="pane">
                     <div class="field">
                         <span class="field-label">{{ t('settings.externalEditor') }}</span>
                         <input
@@ -203,7 +203,7 @@
                 </section>
 
                 <!-- 列 -->
-                <section v-else-if="ui.settingsSection === 'columns'" class="pane">
+                <section v-else-if="section === 'columns'" class="pane">
                     <div v-for="column in columnOptions" :key="column.key" class="field">
                         <span class="field-label">{{ t(column.label) }}</span>
                         <span class="number-field">
@@ -226,7 +226,7 @@
                 </section>
 
                 <!-- 会话 -->
-                <section v-else-if="ui.settingsSection === 'session'" class="pane">
+                <section v-else-if="section === 'session'" class="pane">
                     <div class="field">
                         <span class="field-label">{{ t('settings.restoreSession') }}</span>
                         <label class="switch">
@@ -252,13 +252,13 @@
                 </section>
 
                 <!-- 快捷键 -->
-                <section v-else-if="ui.settingsSection === 'shortcuts'" class="pane is-full">
+                <section v-else-if="section === 'shortcuts'" class="pane is-full">
                     <ShortcutList />
                     <p class="field-note">{{ t('settings.shortcutsNote') }}</p>
                 </section>
 
                 <!-- 关于 -->
-                <section v-else-if="ui.settingsSection === 'about'" class="pane about">
+                <section v-else-if="section === 'about'" class="pane about">
                     <span class="about-logo" aria-hidden="true" v-html="logoMarkup"></span>
                     <h2 class="about-name">{{ settings.appName }}</h2>
                     <p class="about-tagline">{{ t('about.tagline') }}</p>
@@ -281,25 +281,18 @@
                 </section>
             </div>
         </div>
-
-        <template #footer>
-            <button class="btn" @click="ui.closeSettings()">{{ t('settings.close') }}</button>
-        </template>
-    </AppModal>
+    </div>
 </template>
 
 <script setup>
-import { computed } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import AppModal from './AppModal.vue';
 import ShortcutList from './ShortcutList.vue';
 import logoMarkup from '../../logo.svg?raw';
 import { useSettingsStore } from '@/stores/settings';
-import { useUiStore } from '@/stores/ui';
 
 const { t } = useI18n();
 const settings = useSettingsStore();
-const ui = useUiStore();
 
 const api = window.filecommander;
 
@@ -358,23 +351,33 @@ const fontPresets = [
     'Monaco'
 ];
 
+const sectionKeys = sections.map((item) => item.key);
+
+/** 主进程通过 hash 传入初始分区（#/settings?section=about） */
+function sectionFromHash() {
+    const match = /[?&]section=([^&]+)/.exec(window.location.hash || '');
+    if (!match) return '';
+    try {
+        return decodeURIComponent(match[1]);
+    } catch (error) {
+        return '';
+    }
+}
+
+const initialSection = sectionFromHash();
+const section = ref(sectionKeys.includes(initialSection) ? initialSection : 'appearance');
+
 const zoomModel = computed({
     get: () => Number(settings.zoom),
     set: (value) => settings.set('zoom', Number(value))
 });
 
-function onToggle(key, event) {
-    settings.set(key, event.target.checked);
+function close() {
+    api.closeSettings();
 }
 
-function onNumberChange(key, event, min, max, step) {
-    const current = settings[key];
-    const raw = Number(event.target.value);
-    const value = Number.isFinite(raw)
-        ? Math.min(max, Math.max(min, Math.round(raw / step) * step))
-        : current;
-    event.target.value = String(value);
-    if (value !== current) settings.set(key, value);
+function onToggle(key, event) {
+    settings.set(key, event.target.checked);
 }
 
 function onColumnChange(key, event) {
@@ -423,12 +426,44 @@ function onExternalEditorChange(event) {
     const value = event.target.value.trim();
     settings.set('externalEditor', value);
 }
+
+function onKeydown(event) {
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    close();
+}
+
+let offShowSection = null;
+
+onMounted(() => {
+    offShowSection = api.onSettingsShowSection((payload) => {
+        const target = payload && payload.section;
+        if (sectionKeys.includes(target)) section.value = target;
+    });
+    window.addEventListener('keydown', onKeydown, true);
+});
+
+onBeforeUnmount(() => {
+    if (offShowSection) offShowSection();
+    window.removeEventListener('keydown', onKeydown, true);
+});
 </script>
 
 <style scoped>
+.settings-window {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    background: var(--canvas-bg);
+    color: var(--text);
+    font-family: var(--dialog-font-family);
+    font-size: var(--dialog-font-size);
+}
+
 .settings {
     display: flex;
-    min-height: 420px;
+    flex: 1 1 auto;
+    min-height: 0;
 }
 
 .settings-nav {
@@ -439,6 +474,7 @@ function onExternalEditorChange(event) {
     padding: 10px 8px;
     border-right: 1px solid var(--border);
     background: var(--panel-head);
+    overflow: auto;
 }
 
 .nav-item {
@@ -468,6 +504,7 @@ function onExternalEditorChange(event) {
     flex: 1 1 auto;
     min-width: 0;
     padding: 16px 22px 20px;
+    overflow: auto;
 }
 
 .pane {

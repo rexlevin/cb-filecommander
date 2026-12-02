@@ -57,6 +57,7 @@ const MAX_OPEN_WITH_RECENT = 8;
 const MAX_OPEN_WITH_EXT = 50;
 
 let mainWindow = null;
+let settingsWindow = null;
 let winStateTimer = null;
 let tabSeq = 0;
 
@@ -199,6 +200,12 @@ function sendToMain(channel, payload) {
     }
 }
 
+function sendToSettings(channel, payload) {
+    if (settingsWindow && !settingsWindow.isDestroyed()) {
+        settingsWindow.webContents.send(channel, payload);
+    }
+}
+
 function applyZoom(factor) {
     if (mainWindow && !mainWindow.isDestroyed()) {
         mainWindow.webContents.setZoomFactor(factor);
@@ -228,14 +235,20 @@ function applySetting(key, value) {
         updateWindowBackground();
     }
     if (key === 'zoom') applyZoom(settings.zoom);
+    if (key === 'locale' && settingsWindow && !settingsWindow.isDestroyed()) {
+        settingsWindow.setTitle(settingsWindowTitle());
+    }
 
     rebuildMenu();
-    sendToMain('filecommander.settingApplied', {
+    const applied = {
         key,
         value: settings[key],
         dark: nativeTheme.shouldUseDarkColors,
         locale: resolveLocale(settings)
-    });
+    };
+    sendToMain('filecommander.settingApplied', applied);
+    // 设置窗口与主窗口共享同一份状态：任一窗口修改后都要同步到另一个
+    sendToSettings('filecommander.settingApplied', applied);
 }
 
 // ---------------------------------------------------------------------------
@@ -380,9 +393,9 @@ function loadWindowState() {
 }
 
 function updateWindowBackground() {
-    if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#17181c' : '#f5f6f8');
-    }
+    const color = nativeTheme.shouldUseDarkColors ? '#17181c' : '#f5f6f8';
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setBackgroundColor(color);
+    if (settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.setBackgroundColor(color);
 }
 
 // ---------------------------------------------------------------------------
@@ -394,13 +407,29 @@ function rebuildMenu() {
         locale: resolveLocale(settings),
         settings,
         handlers: {
-            command: (action) => sendToMain('filecommander.menuAction', { action }),
+            command: (action) => {
+                // 设置与关于在独立窗口展示，不进入主窗口的浮层流程
+                if (action === 'app.settings') {
+                    createSettingsWindow('appearance');
+                    return;
+                }
+                if (action === 'app.about') {
+                    createSettingsWindow('about');
+                    return;
+                }
+                sendToMain('filecommander.menuAction', { action });
+            },
             setSetting: (key, value) => applySetting(key, value),
             zoom: (direction) => changeZoom(direction),
             quit: () => app.quit()
         }
     });
     Menu.setApplicationMenu(menu);
+    // 设置窗口无原生菜单；重建应用菜单会再次挂上，需要重新移除
+    if (settingsWindow && !settingsWindow.isDestroyed()) {
+        settingsWindow.removeMenu();
+        settingsWindow.setMenuBarVisibility(false);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -451,6 +480,62 @@ ipcMain.handle('filecommander.locale.set', (_e, payload) => {
     const locale = payload && payload.locale;
     if (!LOCALES.includes(locale)) return { ok: false, error: 'INVALID_LOCALE' };
     applySetting('locale', locale);
+    return { ok: true };
+});
+
+// ---------------------------------------------------------------------------
+// 设置窗口（独立 BrowserWindow，与主窗口共享设置状态）
+// ---------------------------------------------------------------------------
+function settingsWindowTitle() {
+    const zh = resolveLocale(readSettings()) === 'zh-CN';
+    return `${pkg.displayName} — ${zh ? '设置' : 'Settings'}`;
+}
+
+function createSettingsWindow(section = 'appearance') {
+    if (settingsWindow && !settingsWindow.isDestroyed()) {
+        settingsWindow.webContents.send('filecommander.settings.showSection', { section });
+        if (settingsWindow.isMinimized()) settingsWindow.restore();
+        settingsWindow.show();
+        settingsWindow.focus();
+        return;
+    }
+
+    settingsWindow = new BrowserWindow({
+        width: 880,
+        height: 620,
+        minWidth: 720,
+        minHeight: 480,
+        parent: mainWindow || undefined,
+        title: settingsWindowTitle(),
+        icon: windowIcon(),
+        backgroundColor: nativeTheme.shouldUseDarkColors ? '#17181c' : '#f5f6f8',
+        show: false,
+        autoHideMenuBar: true,
+        webPreferences: {
+            preload: path.join(__dirname, 'preload.js'),
+            contextIsolation: true,
+            nodeIntegration: false,
+            sandbox: false
+        }
+    });
+    settingsWindow.removeMenu();
+    settingsWindow.setMenuBarVisibility(false);
+    // 页面标题由 preload 统一设为应用名，这里保留「应用名 — 设置」的窗口标题
+    settingsWindow.on('page-title-updated', (event) => event.preventDefault());
+
+    const hash = `/settings?section=${encodeURIComponent(section)}`;
+    const isDev = process.env.NODE_ENV === 'development';
+    if (isDev) settingsWindow.loadURL(`http://localhost:5182/#${hash}`);
+    else settingsWindow.loadFile(path.join(__dirname, 'build', 'index.html'), { hash });
+
+    settingsWindow.once('ready-to-show', () => {
+        if (settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.show();
+    });
+    settingsWindow.on('closed', () => { settingsWindow = null; });
+}
+
+ipcMain.handle('filecommander.settings.close', () => {
+    if (settingsWindow && !settingsWindow.isDestroyed()) settingsWindow.close();
     return { ok: true };
 });
 
@@ -536,10 +621,9 @@ function createWindow() {
 nativeTheme.on('updated', () => {
     updateWindowBackground();
     if (readSettings().theme === 'system') {
-        sendToMain('filecommander.themeApplied', {
-            theme: 'system',
-            dark: nativeTheme.shouldUseDarkColors
-        });
+        const payload = { theme: 'system', dark: nativeTheme.shouldUseDarkColors };
+        sendToMain('filecommander.themeApplied', payload);
+        sendToSettings('filecommander.themeApplied', payload);
     }
 });
 
@@ -589,5 +673,6 @@ app.on('will-quit', () => {
 });
 
 app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    // 设置窗口可能仍然存在，这里以主窗口是否存在为准
+    if (!mainWindow) createWindow();
 });

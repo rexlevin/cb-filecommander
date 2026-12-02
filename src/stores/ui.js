@@ -2,11 +2,10 @@ import { defineStore } from 'pinia';
 import { ref } from 'vue';
 
 /**
- * 浮层状态：设置、帮助、新建、属性、内联重命名、确认框与全局提示。
+ * 浮层状态：帮助、新建、属性、内联重命名、确认框与全局提示。
+ * 设置是独立窗口，不在主窗口浮层里管理。
  */
 export const useUiStore = defineStore('ui', () => {
-    const settingsOpen = ref(false);
-    const settingsSection = ref('appearance');
     const helpOpen = ref(false);
     // 新建文件/文件夹：{ kind: 'dir'|'file', pane, tabId, dir }
     const namePrompt = ref(null);
@@ -26,18 +25,7 @@ export const useUiStore = defineStore('ui', () => {
     const contextMenu = ref(null);
     let toastTimer = null;
 
-    function openSettings(section = 'appearance') {
-        settingsSection.value = section;
-        helpOpen.value = false;
-        settingsOpen.value = true;
-    }
-
-    function closeSettings() {
-        settingsOpen.value = false;
-    }
-
     function openHelp() {
-        settingsOpen.value = false;
         helpOpen.value = true;
     }
 
@@ -138,9 +126,9 @@ export const useUiStore = defineStore('ui', () => {
     }
 
     return {
-        settingsOpen, settingsSection, helpOpen,
+        helpOpen,
         namePrompt, properties, renaming, confirm, toast, contextMenu, whatsNew, openWithPrompt,
-        openSettings, closeSettings, openHelp, closeHelp,
+        openHelp, closeHelp,
         openNamePrompt, closeNamePrompt, openProperties, closeProperties,
         startRename, cancelRename,
         openConfirm, closeConfirm,

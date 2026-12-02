@@ -89,6 +89,8 @@ export const useSettingsStore = defineStore('settings', () => {
         // 列标题字号 = tab 字号 - 5
         const tabSize = fonts.value.tab?.size || 12;
         root.style.setProperty('--header-font-size', `${Math.max(8, tabSize - 5)}px`);
+        // 标签高度随 tab 字号变化（默认 12 字号对应 34px），避免字号调大后文字被挤压
+        root.style.setProperty('--tab-height', `${tabSize + 22}px`);
     }
 
     function applyLocale(resolved) {
