@@ -307,8 +307,9 @@ function copySelection() {
     }
     const paths = entries.map((entry) => entry.path);
     clipboard.set('copy', paths, pane);
-    clipboard.writePathsText(paths);
-    ui.showToast(t('clipboard.copied', { count: paths.length }), 'info');
+    clipboard.writeFiles(paths).then(() => {
+        ui.showToast(t('clipboard.copied', { count: paths.length }), 'info');
+    });
 }
 
 function cutSelection() {
@@ -321,8 +322,9 @@ function cutSelection() {
     }
     const paths = entries.map((entry) => entry.path);
     clipboard.set('cut', paths, pane);
-    clipboard.writePathsText(paths);
-    ui.showToast(t('clipboard.cut', { count: paths.length }), 'info');
+    clipboard.writeFiles(paths).then(() => {
+        ui.showToast(t('clipboard.cut', { count: paths.length }), 'info');
+    });
 }
 
 async function copyPathSelection() {

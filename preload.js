@@ -82,6 +82,7 @@ contextBridge.exposeInMainWorld('filecommander', {
 
     clipboardWriteText: (text) => ipcRenderer.invoke('filecommander.clipboard.writeText', { text }),
     clipboardReadText: () => ipcRenderer.invoke('filecommander.clipboard.readText'),
+    clipboardWriteFiles: (paths) => ipcRenderer.invoke('filecommander.clipboard.writeFiles', { paths }),
 
     dragStart: (paths) => ipcRenderer.send('filecommander.drag.start', { paths }),
     getPathForFile: (file) => webUtils.getPathForFile(file),

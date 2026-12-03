@@ -6,8 +6,8 @@ const api = window.filecommander;
 /**
  * 内部剪贴板：复制 / 剪切。
  *
- * - Ctrl+C / Ctrl+X 写入内部剪贴板，同时把绝对路径以纯文本写入系统剪贴板，
- *   方便与其它程序交换路径文本。
+ * - Ctrl+C / Ctrl+X 写入内部剪贴板，同时把所选文件以系统「文件列表」格式写入系统剪贴板，
+ *   让微信 / Office / 资源管理器等程序粘贴时得到文件本身（写入失败时回退为路径文本）。
  * - Ctrl+Shift+C 只把选中项的绝对路径写入系统剪贴板，不写入内部剪贴板，
  *   因此不会把 Ctrl+V 变成文件复制操作。
  * - Ctrl+V 优先使用内部剪贴板；为空时读取系统剪贴板文本，按行过滤真实存在的绝对路径。
@@ -41,6 +41,16 @@ export const useClipboardStore = defineStore('clipboard', () => {
     }
 
     /**
+     * 把文件列表写入系统剪贴板，供微信 / Office / 文件管理器粘贴时得到文件本身。
+     * 平台不支持或写入失败时回退为路径文本，保持与旧版行为一致。
+     */
+    async function writeFiles(pathList) {
+        if (!Array.isArray(pathList) || !pathList.length) return;
+        const res = await api.clipboardWriteFiles(pathList);
+        if (!res || !res.ok) await writePathsText(pathList);
+    }
+
+    /**
      * 从系统剪贴板读取文本，按行/空白拆分并过滤出真实存在的绝对路径。
      * 返回 Promise<string[]>。
      */
@@ -61,6 +71,6 @@ export const useClipboardStore = defineStore('clipboard', () => {
 
     return {
         mode, paths, sourcePane,
-        set, clear, isCut, writePathsText, readPathsFromSystem
+        set, clear, isCut, writePathsText, writeFiles, readPathsFromSystem
     };
 });

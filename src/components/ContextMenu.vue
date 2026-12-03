@@ -198,13 +198,13 @@ async function onItemClick(action) {
         }
         case 'copy': {
             clipboard.set('copy', paths, c.pane);
-            clipboard.writePathsText(paths);
+            await clipboard.writeFiles(paths);
             ui.showToast(t('clipboard.copied', { count: paths.length }), 'info');
             break;
         }
         case 'cut': {
             clipboard.set('cut', paths, c.pane);
-            clipboard.writePathsText(paths);
+            await clipboard.writeFiles(paths);
             ui.showToast(t('clipboard.cut', { count: paths.length }), 'info');
             break;
         }
