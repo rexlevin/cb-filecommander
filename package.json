@@ -8,6 +8,13 @@
     "author": "rexlevin",
     "license": "Apache-2.0",
     "homepage": "https://github.com/rexlevin/cb-filecommander",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/rexlevin/cb-filecommander.git"
+    },
+    "bugs": {
+        "url": "https://github.com/rexlevin/cb-filecommander/issues"
+    },
     "logo": "public/logo.png",
     "main": "main.js",
     "keywords": ["file-manager", "dual-pane", "utility"],
