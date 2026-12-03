@@ -6,6 +6,30 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/)。
 
+## [0.2.2] - 2026-12-03
+
+### feat | 新功能 / Features
+
+复制 / 剪切文件时改为把文件列表本身写入系统剪贴板，微信、Office / WPS 等程序粘贴得到的是文件，而不再是绝对路径文本
+Linux 下由常驻宿主同时提供 text/uri-list、纯文本路径与 x-special/gnome-copied-files 等多种格式，与系统文件管理器的复制行为一致；GTK4 不可用时自动回退为 text/uri-list
+Windows 下显式提供 CF_HDROP、FileGroupDescriptorW、FileContents、Preferred DropEffect 等格式，兼容资源管理器、微信与 Office 的粘贴
+
+Copy / Cut now writes the file list itself to the system clipboard, so WeChat, Office / WPS and other programs paste the files instead of absolute paths
+On Linux a resident helper offers text/uri-list, plain-text paths and x-special/gnome-copied-files at once, matching the system file manager, and falls back to text/uri-list when GTK4 is unavailable
+On Windows the clipboard data object explicitly provides CF_HDROP, FileGroupDescriptorW, FileContents and Preferred DropEffect for Explorer, WeChat and Office
+
+### style | 样式 / Styling
+
+文件列表中的文件名悬停时显示完整名称的悬浮提示
+
+File names in the list now show the full name in a tooltip on hover
+
+### docs | 文档 / Documentation
+
+更新任务栏模块注释，补充多平台适配与图标来源说明
+
+Updated taskbar module comments with multi-platform notes and icon sources
+
 ## [0.2.1] - 2026-12-02
 
 ### feat | 新功能 / Features
