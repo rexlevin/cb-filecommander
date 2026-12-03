@@ -94,7 +94,7 @@
                             @keydown.esc.prevent="cancelRename"
                             @blur="commitRename(entry)"
                         />
-                        <span v-else class="name-text">{{ entry.name }}</span>
+                        <span v-else class="name-text" :title="entry.name">{{ entry.name }}</span>
                         <AppIcon
                             v-if="entry.kind === 'link' && entry.linkTarget === 'broken'"
                             name="warning"
