@@ -64,7 +64,10 @@ function onHeadPointerDown(event) {
         pointerId: event.pointerId,
         startX: event.clientX,
         startY: event.clientY,
-        // 去掉已有位移后的位置即布局的居中位置
+        // 记录按下瞬间的可视位置，后续按指针位移累加，避免丢掉已有的拖动偏移
+        startLeft: rect.left,
+        startTop: rect.top,
+        // 去掉已有位移后的位置即布局的居中位置，用于把可视位置换算回 transform 偏移
         baseLeft: rect.left - offset.value.x,
         baseTop: rect.top - offset.value.y,
         width: rect.width,
@@ -81,12 +84,12 @@ function onHeadPointerDown(event) {
 function onHeadPointerMove(event) {
     if (!drag || event.pointerId !== drag.pointerId) return;
     const left = clamp(
-        drag.baseLeft + (event.clientX - drag.startX),
+        drag.startLeft + (event.clientX - drag.startX),
         0,
         Math.max(0, window.innerWidth - drag.width)
     );
     const top = clamp(
-        drag.baseTop + (event.clientY - drag.startY),
+        drag.startTop + (event.clientY - drag.startY),
         0,
         Math.max(0, window.innerHeight - drag.height)
     );
