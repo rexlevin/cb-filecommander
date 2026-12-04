@@ -4,6 +4,26 @@
 
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/)。
 
+## [0.2.3] - 2026-12-04
+
+### fix | 问题修复 / Bug Fixes
+
+修复弹层拖动定位漂移：按住标题栏二次拖动时弹层不再跳回原位，始终跟随鼠标
+
+Fix popup drag drift: dragging the title bar a second time no longer snaps back and the dialog keeps following the pointer
+
+### docs | 文档 / Documentation
+
+清理 CHANGELOG 首行多余内容
+
+Remove stray leading line from CHANGELOG
+
+### chore | 维护 / Maintenance
+
+补充 package.json 中的仓库与问题反馈配置字段
+
+Add repository and issue tracker fields to package.json
+
 ## [0.2.2] - 2026-12-03
 
 ### feat | 新功能 / Features
