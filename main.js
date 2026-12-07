@@ -421,7 +421,10 @@ function rebuildMenu() {
             },
             setSetting: (key, value) => applySetting(key, value),
             zoom: (direction) => changeZoom(direction),
-            quit: () => app.quit()
+            quit: () => {
+                if (mainWindow && !mainWindow.isDestroyed()) mainWindow.close();
+                else app.quit();
+            }
         }
     });
     Menu.setApplicationMenu(menu);
